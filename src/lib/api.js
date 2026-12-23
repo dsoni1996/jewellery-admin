@@ -39,7 +39,7 @@ export const api = {
     logout: () => req("/auth/logout", { method: "POST" }),
   },
   products: {
-    getAll: (p = {}) => req(`/products?${new URLSearchParams(p)}`),
+    getAll: (p = {}) => req(`/products/admin/all?${new URLSearchParams(p)}`),
     getOne: (slug) => req(`/products/${slug}`),
     create: (body) => req("/products", { method: "POST", body }),
     update: (id, b) => req(`/products/${id}`, { method: "PUT", body: b }),
@@ -48,8 +48,7 @@ export const api = {
   orders: {
     getAll: (p = {}) => req(`/orders/admin/all?${new URLSearchParams(p)}`),
     getOne: (num) => req(`/orders/${num}`),
-    updateStatus: (id, b) =>
-      req(`/orders/admin/${id}/status`, { method: "PUT", body: b }),
+    updateStatus: (id, b) => req(`/orders/admin/${id}/status`, { method: "PUT", body: b }),
   },
   users: {
     // using auth/me pattern — in real app add GET /api/users admin route
@@ -74,37 +73,45 @@ export const api = {
     getAdmin: () => req("/nav/admin"),
   },
 
-  contactApi :{
-  // Public
-  submit:       (body)        => req("/contact",              { method: "POST",   body }),
-  getFaqs:      ()            => req("/contact/faqs"),
-  getStores:    ()            => req("/contact/stores"),
+  contactApi: {
+    // Public
+    submit: (body) => req("/contact", { method: "POST", body }),
+    getFaqs: () => req("/contact/faqs"),
+    getStores: () => req("/contact/stores"),
 
-  // Admin — submissions
-  getAll:       (params = {}) => {
-    const qs = new URLSearchParams(params).toString();
-    return req(`/contact${qs ? `?${qs}` : ""}`);
+    // Admin — submissions
+    getAll: (params = {}) => {
+      const qs = new URLSearchParams(params).toString();
+      return req(`/contact${qs ? `?${qs}` : ""}`);
+    },
+    updateStatus: (id, status) => req(`/contact/${id}/status`, { method: "PATCH", body: { status } }),
+
+    // Admin — FAQs
+    createFaq: (body) => req("/contact/faqs", { method: "POST", body }),
+    updateFaq: (id, body) => req(`/contact/faqs/${id}`, { method: "PUT", body }),
+    deleteFaq: (id) => req(`/contact/faqs/${id}`, { method: "DELETE" }),
+
+    // Admin — Stores
+    createStore: (body) => req("/contact/stores", { method: "POST", body }),
+    updateStore: (id, body) => req(`/contact/stores/${id}`, { method: "PUT", body }),
+    deleteStore: (id) => req(`/contact/stores/${id}`, { method: "DELETE" }),
+
+    // Seed (run once)
+    seed: () => req("/contact/seed", { method: "POST" }),
   },
-  updateStatus: (id, status)  => req(`/contact/${id}/status`, { method: "PATCH",  body: { status } }),
-
-  // Admin — FAQs
-  createFaq:    (body)        => req("/contact/faqs",          { method: "POST",   body }),
-  updateFaq:    (id, body)    => req(`/contact/faqs/${id}`,    { method: "PUT",    body }),
-  deleteFaq:    (id)          => req(`/contact/faqs/${id}`,    { method: "DELETE"       }),
-
-  // Admin — Stores
-  createStore:  (body)        => req("/contact/stores",        { method: "POST",   body }),
-  updateStore:  (id, body)    => req(`/contact/stores/${id}`,  { method: "PUT",    body }),
-  deleteStore:  (id)          => req(`/contact/stores/${id}`,  { method: "DELETE"       }),
-
-  // Seed (run once)
-  seed:         ()            => req("/contact/seed",          { method: "POST"         }),
-},
 
   weddingPage: {
-    getConfig:   ()      => req("/wedding/config/admin"),
-    saveConfig:  (body)  => req("/wedding/config",        { method: "PUT",  body }),
-    resetConfig: ()      => req("/wedding/config/reset",  { method: "POST" }),
-    seed:        ()      => req("/wedding/seed",          { method: "POST" }),
+    getConfig: () => req("/wedding/config/admin"),
+    saveConfig: (body) => req("/wedding/config", { method: "PUT", body }),
+    resetConfig: () => req("/wedding/config/reset", { method: "POST" }),
+    seed: () => req("/wedding/seed", { method: "POST" }),
+  },
+
+  salesApi: {
+    list: (params = {}) => req(`/sales?${new URLSearchParams(params)}`),
+    get: (id) => req(`/sales/${id}`),
+    create: (body) => req("/sales", { method: "POST", body }),
+    cancel: (id) => req(`/sales/${id}/cancel`, { method: "PATCH" }),
+    searchProducts: (search) => req(`/products?${new URLSearchParams({ search, limit: 8 })}`),
   },
 };

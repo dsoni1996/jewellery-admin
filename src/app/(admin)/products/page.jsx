@@ -1,51 +1,23 @@
 "use client";
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Plus, Search, Edit2, Trash2, Loader2, X, Upload, Image, ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, Search, Edit2, Trash2, Loader2, X, Upload, ChevronDown, ChevronUp, Camera  } from "lucide-react";
 import { Badge, Modal, Pagination, Toggle } from "../../../components/common";
 import { api } from "../../../lib/api";
 
+/* ── Dropdown values: backend models/Product.js ke saath same rakhna ── */
 const CATEGORIES = [
-  "Ring",
-  "Necklace",
-  "Earring",
-  "Bangle",
-  "Bracelet",
-  "Mangalsutra",
-  "Pendant",
-  "Chain",
-
-  // New
-  "Anklet",
-  "Payal",
-  "Toe Ring",
-  "Nose Ring",
-  "Waist Chain",
-
-  "Idol",
-  "Pooja Item",
-  "Coin",
-  "Bar",
-
-  "Other",
+  "Necklace Set", "Necklace", "Choker", "Earring", "Jhumka", "Chandbali",
+  "Stud", "Bangle", "Bangle Set", "Bracelet", "Kada", "Ring",
+  "Maang Tikka", "Matha Patti", "Nose Pin", "Anklet", "Toe Ring",
+  "Waist Belt", "Hair Accessory", "Mangalsutra", "Pendant", "Chain",
+  "Bridal Set", "Combo", "Other",
 ];
-const PURITIES = ["24KT", "22KT", "18KT", "14KT", "999", "925", "950", "Other"];
-const METAL_TYPES = ["Yellow Gold", "White Gold", "Rose Gold", "Sterling Silver", "Fine Silver", "Oxidised Silver", "Platinum", "Other"];
-
-const MATERIAL_TYPES = ["Gold", "Silver", "Platinum", "Other"];
-const STONE_TYPES = ["Diamond", "Ruby", "Emerald", "Sapphire", "Pearl", "Coral", "None", "Other"];
-const STONE_SHAPES = ["Round", "Oval", "Princess", "Marquise", "Pear", "Cushion", "Emerald Cut", "Other"];
-const OCCASIONS = ["engagement", "mehendi", "sangeet", "wedding", "reception", "honeymoon", "festive", "casual", "office", "party"];
-const CERTIFICATIONS = ["BIS Hallmarked", "BIS 925 Hallmarked", "BIS 999 Hallmarked", "IGI Certified", "GIA Certified", "None"];
-const BADGES = [
-  "Bestseller",
-  "New Arrival",
-  "Featured",
-  "Limited",
-  "Exclusive",
-  "Top Rated",
-  "Sale",
-  "Trending",
-];
+const MATERIALS = ["Brass", "Copper", "Alloy", "German Silver", "Stainless Steel", "Thread / Fabric", "Beads / Pearls", "Resin / Acrylic", "Other"];
+const PLATINGS = ["Gold Plated", "Rose Gold Plated", "Silver Plated", "Rhodium Plated", "Oxidised", "Antique Finish", "Matte Gold", "Black Metal", "None"];
+const STYLES = ["Kundan", "Temple", "Oxidised", "Polki Style", "AD / CZ", "Pearl", "Meenakari", "Jadau Style", "Beaded", "Minimal", "Traditional", "Western"];
+const STONE_TYPES = ["American Diamond", "Cubic Zirconia", "Kundan", "Pearl", "Crystal", "Glass", "Beads", "Meenakari", "None"];
+const OCCASIONS = ["engagement", "mehendi", "sangeet", "wedding", "reception", "honeymoon", "festive", "casual", "office", "party", "daily"];
+const BADGES = ["Bestseller", "New Arrival", "Featured", "Limited", "Exclusive", "Top Rated", "Sale", "Trending"];
 const BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
 const S = `
@@ -57,6 +29,8 @@ const S = `
 .prod-card-tag{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);margin-bottom:4px;}
 .prod-card-name{font-size:14px;font-weight:500;color:var(--dark);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .prod-card-price{font-size:15px;font-weight:600;color:var(--dark);margin-bottom:8px;}
+.prod-card-mrp{font-size:11px;font-weight:400;color:var(--text3);text-decoration:line-through;margin-left:6px;}
+.prod-card-off{font-size:11px;font-weight:500;color:var(--green);margin-left:6px;}
 .prod-card-actions{display:flex;gap:6px;}
 .prod-card-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;background:var(--bg);border:1px solid var(--border);padding:6px;font-size:11px;cursor:pointer;border-radius:var(--radius);color:var(--text2);transition:all .15s;font-family:var(--font-sans);letter-spacing:.5px;}
 .prod-card-btn:hover{border-color:var(--gold);color:var(--gold);}
@@ -91,18 +65,122 @@ const S = `
 .form-section-title{font-size:11px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--dark);}
 .form-section-body{padding:14px;border-top:1px solid var(--border);}
 
-/* ── Occasion chips ── */
+.no-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #F5F0E8;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── Chips (occasion / style) ── */
 .occasion-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
 .occasion-chip{padding:4px 10px;border:1px solid var(--border);border-radius:20px;font-size:11px;cursor:pointer;background:var(--bg);color:var(--text2);transition:all .15s;}
 .occasion-chip.selected{background:var(--gold);border-color:var(--gold);color:var(--white);font-weight:500;}
 
-/* ── Variant tag input ── */
+/* ── Tag input (sizes / colors / tags) ── */
 .variant-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;}
 .variant-tag{display:flex;align-items:center;gap:4px;padding:3px 8px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);font-size:11px;color:var(--text2);}
 .variant-tag button{background:none;border:none;cursor:pointer;color:var(--text3);display:flex;padding:0;line-height:1;}
 .variant-tag button:hover{color:var(--red);}
 .variant-input-row{display:flex;gap:6px;}
 `;
+
+
+
+
+const TEMPLATE_HEAD = "sku,name,category,price,mrp,quantity,material,plating,stoneType,description,occasion,style,tags,sizes,colors,images,badge,pieces,piecesList,costPrice";
+const TEMPLATE_ROW = 'MAN-NKS-001,Kundan Bridal Necklace Set,Necklace Set,599,1299,10,Brass,Gold Plated,Kundan,Bridal set,wedding|festive,Kundan|Traditional,"bridal,kundan",Free Size,Maroon|Green,https://example.com/1.jpg,Bestseller,3,"1 Necklace, 2 Earrings",250';
+
+function BulkImport({ open, onClose, onDone }) {
+  const [file, setFile] = useState(null);
+  const [stockMode, setStockMode] = useState("skip");
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState(null);
+  const [err, setErr] = useState("");
+
+  const downloadTemplate = () => {
+    const blob = new Blob(["\uFEFF" + TEMPLATE_HEAD + "\n" + TEMPLATE_ROW], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "products-template.csv";
+    a.click();
+  };
+
+  const run = async (dryRun) => {
+    if (!file) return setErr("Pehle file chuno");
+    setBusy(true); setErr(""); if (dryRun) setRes(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const token = localStorage.getItem("admin_token");
+      const r = await fetch(`${BASE}/products/bulk?dryRun=${dryRun ? 1 : 0}&stockMode=${stockMode}`, {
+        method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {}, body: fd,
+      });
+      const data = await r.json();
+      if (!data.success) throw new Error(data.message);
+      setRes(data);
+      if (!dryRun) onDone();
+    } catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+
+  const close = () => { setFile(null); setRes(null); setErr(""); onClose(); };
+  const imported = res && !res.dryRun;
+
+  return (
+    <Modal open={open} onClose={close} title="Bulk <em>Upload</em>" width={720}
+      footer={<>
+        <button className="btn btn-outline btn-md" onClick={close}>Close</button>
+        <button className="btn btn-outline btn-md" onClick={() => run(true)} disabled={busy || !file}>Check File</button>
+        <button className="btn btn-primary btn-md" onClick={() => run(false)} disabled={busy || !file || !res || res.dryRun === false || res.summary.failed === res.rows.length}>
+          {busy ? "Working…" : "Import"}
+        </button>
+      </>}>
+      <p style={{ fontSize: 12, color: "var(--text3)", marginBottom: 12 }}>
+        CSV ya Excel file do. Pehle "Check File" dabao, errors theek karo, phir "Import".{" "}
+        <a href="#" onClick={(e) => { e.preventDefault(); downloadTemplate(); }} style={{ color: "var(--gold)" }}>Template download karo</a>
+      </p>
+      <div className="form-grid">
+        <div className="form-field">
+          <label className="form-label">File</label>
+          <input type="file" accept=".csv,.xlsx,.xls" onChange={(e) => { setFile(e.target.files[0]); setRes(null); }} />
+        </div>
+        <div className="form-field">
+          <label className="form-label">Purane SKU ka stock</label>
+          <select className="form-select" value={stockMode} onChange={(e) => { setStockMode(e.target.value); setRes(null); }}>
+            <option value="skip">Na badlo (sirf details update)</option>
+            <option value="add">Sheet ki quantity jod do</option>
+            <option value="set">Sheet ki quantity se replace karo</option>
+          </select>
+        </div>
+      </div>
+      {err && <p style={{ color: "var(--red)", fontSize: 12.5 }}>⚠ {err}</p>}
+      {res && (
+        <>
+          <p style={{ fontSize: 13, margin: "12px 0" }}>
+            {imported ? "Import ho gaya: " : "Check result: "}
+            <b>{res.summary.created}</b> naye · <b>{res.summary.updated}</b> update · <b style={{ color: res.summary.failed ? "var(--red)" : "inherit" }}>{res.summary.failed}</b> error
+          </p>
+          <div style={{ maxHeight: 280, overflow: "auto" }}>
+            <table className="tbl">
+              <thead><tr><th>Row</th><th>SKU</th><th>Status</th></tr></thead>
+              <tbody>
+                {res.rows.map((r) => (
+                  <tr key={r.row}>
+                    <td>{r.row}</td><td>{r.sku}</td>
+                    <td style={{ color: r.status === "error" ? "var(--red)" : "inherit", fontSize: 12 }}>{r.status === "error" ? r.error : r.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </Modal>
+  );
+}
 
 /* ── Image Uploader Component ── */
 function ImageUploader({ thumbnail, images = [], onThumbChange, onImagesChange }) {
@@ -231,7 +309,7 @@ function FormSection({ title, defaultOpen = true, children }) {
   );
 }
 
-/* ── Tag input for variants (sizes / colors) ── */
+/* ── Tag input (sizes / colors / tags) ── */
 function TagInput({ values = [], onChange, placeholder }) {
   const [inp, setInp] = useState("");
   const add = () => {
@@ -271,68 +349,70 @@ function TagInput({ values = [], onChange, placeholder }) {
   );
 }
 
+/* ── Chip group (multi select) ── */
+function ChipGroup({ options, selected = [], onToggle }) {
+  return (
+    <div className="occasion-chips">
+      {options.map((opt) => (
+        <button key={opt} type="button" className={`occasion-chip${selected.includes(opt) ? " selected" : ""}`} onClick={() => onToggle(opt)}>
+          {opt}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /* ── Form helpers ── */
 const emptyForm = () => ({
   sku: "",
   name: "",
   slug: "",
   description: "",
-  category: "Ring",
+  category: "Necklace Set",
   subCategory: "",
   occasion: [],
+  style: [],
+  tags: [],
+
+  material: "Brass",
+  plating: "Gold Plated",
+  stoneType: "None",
+  shippingWeight: "",
+  antiTarnish: false,
+  nickelFree: false,
+  careInstructions: "",
+
   "price.current": "",
   "price.original": "",
-  "price.discountPercent": 0,
+   offerText: "",
+  costPrice: "",
+  "tax.hsn": "7117",
+  "tax.gstPercent": "",
+
   thumbnail: "",
   images: [],
-  "metal.type": "Yellow Gold",
-  "metal.purity": "22KT",
-  "metal.weight": "",
-  "stones.type": "None",
-  "stones.weight": "",
-  "stones.shape": "",
-  "stones.clarity": "",
-  "stones.certification": "",
+
   "inventory.quantity": 10,
-  "inventory.inStock": true,
+  "inventory.lowStockThreshold": 5,
+
   "variants.sizes": [],
   "variants.colors": [],
-  "features.tryAtHome": false,
-  "features.similarAvailable": true,
-  "features.engravingAvailable": false,
+
+  "returnPolicy.returnable": true,
+  "returnPolicy.returnWindowDays": 7,
+
   isBestSeller: false,
   isNewArrival: false,
   isFeatured: false,
   isWedding: false,
-  makingCharges: "",
-  offerText: "",
-  certification: "BIS Hallmarked",
-  materialType: "Gold",
-  "metal.finish": "",
-  "metal.antiTarnish": false,
-  "features.customisable": false,
-  careInstructions: "",
   isActive: true,
   badge: null,
+
   pieces: 1,
   piecesList: "",
-
-  "price.currency": "INR",
 });
 
-function nestForm(flat) {
-  const out = {};
-  Object.entries(flat).forEach(([k, v]) => {
-    const parts = k.split(".");
-    if (parts.length === 2) {
-      if (!out[parts[0]]) out[parts[0]] = {};
-      out[parts[0]][parts[1]] = v;
-    } else {
-      out[k] = v;
-    }
-  });
-  return out;
-}
+const num = (v) => (v === "" || v === null || v === undefined ? null : Number(v));
 
 /* ════════════════════════════════════════
   MAIN PAGE
@@ -350,6 +430,7 @@ export default function ProductsPage() {
   const [form, setForm] = useState(emptyForm());
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
+  const [bulkOpen, setBulkOpen] = useState(false);
   const LIMIT = 20;
 
   const load = useCallback(async () => {
@@ -378,21 +459,20 @@ export default function ProductsPage() {
     setModal("add");
   };
 
+  /* Sirf wahi fields form mein aate hain jo emptyForm() mein hain.
+     Purane gold/silver wale fields (metal, purity, stones...) apne aap ignore ho jaate hain. */
   const openEdit = (prod) => {
-    const flat = { ...emptyForm() };
+    const flat = emptyForm();
     Object.entries(prod).forEach(([k, v]) => {
       if (v && typeof v === "object" && !Array.isArray(v)) {
         Object.entries(v).forEach(([kk, vv]) => {
-          flat[`${k}.${kk}`] = vv ?? "";
+          const key = `${k}.${kk}`;
+          if (key in flat) flat[key] = vv ?? flat[key];
         });
-      } else {
-        flat[k] = v ?? "";
+      } else if (k in flat) {
+        flat[k] = v ?? flat[k];
       }
     });
-    flat.images = prod.images || [];
-    flat.occasion = prod.occasion || [];
-    flat["variants.sizes"] = prod.variants?.sizes || [];
-    flat["variants.colors"] = prod.variants?.colors || [];
     setForm(flat);
     setEditing(prod);
     setErr("");
@@ -401,51 +481,97 @@ export default function ProductsPage() {
 
   const setF = (k) => (e) => setForm((p) => ({ ...p, [k]: e.target?.value ?? e }));
   const setB = (k) => (v) => setForm((p) => ({ ...p, [k]: v }));
-  
 
-  const toggleOccasion = (occ) => {
+  const toggleIn = (key) => (val) => {
     setForm((p) => {
-      const list = p.occasion || [];
-      return { ...p, occasion: list.includes(occ) ? list.filter((o) => o !== occ) : [...list, occ] };
+      const list = p[key] || [];
+      return { ...p, [key]: list.includes(val) ? list.filter((o) => o !== val) : [...list, val] };
     });
   };
 
+  const discountPreview = (() => {
+    const c = Number(form["price.current"]);
+    const o = Number(form["price.original"]);
+    return c > 0 && o > c ? Math.round(((o - c) / o) * 100) : 0;
+  })();
+  const profitPreview = (() => {
+    const c = Number(form["price.current"]);
+    const k = Number(form.costPrice);
+    if (!(c > 0) || !(k > 0)) return { amount: "", margin: "" };
+    return { amount: Math.round((c - k) * 100) / 100, margin: Math.round(((c - k) / c) * 100) };
+  })();
   const save = async () => {
-    if (!form.name?.trim()) {
-      setErr("Product name is required");
-      return;
-    }
+    const current = Number(form["price.current"]);
+    const original = num(form["price.original"]);
+
+    if (!form.name?.trim()) return setErr("Product name is required");
+    if (!form.sku?.trim()) return setErr("SKU is required");
+    if (!(current > 0)) return setErr("Selling price is required");
+    if (original && original < current) return setErr("MRP selling price se kam nahi ho sakta");
+
     setSaving(true);
     setErr("");
     try {
-      const body = nestForm(form);
-      if (!body.slug && body.name)
-        body.slug = body.name
+      const slug =
+        form.slug?.trim() ||
+        form.name
           .toLowerCase()
           .replace(/\s+/g, "-")
           .replace(/[^a-z0-9-]/g, "");
-      body.images = form.images || [];
-      body.occasion = form.occasion || [];
-      body.variants = { sizes: form["variants.sizes"] || [], colors: form["variants.colors"] || [] };
-      body.features = {
-        tryAtHome: form["features.tryAtHome"],
-        similarAvailable: form["features.similarAvailable"],
-        engravingAvailable: form["features.engravingAvailable"],
+
+      /* GST: khaali chhodo to naye product par backend ka default lagega,
+         edit mein purani value hi rahegi */
+      const gst = form["tax.gstPercent"] !== "" ? Number(form["tax.gstPercent"]) : editing?.tax?.gstPercent;
+
+      const body = {
+        sku: form.sku.trim().toUpperCase(),
+        name: form.name.trim(),
+        slug,
+        description: form.description,
+        category: form.category,
+        subCategory: form.subCategory,
+        occasion: form.occasion || [],
+        style: form.style || [],
+        tags: form.tags || [],
+
+        material: form.material || "Brass",
+        plating: form.plating || "None",
+        stoneType: form.stoneType || "None",
+        shippingWeight: Number(form.shippingWeight || 0),
+        antiTarnish: !!form.antiTarnish,
+        nickelFree: !!form.nickelFree,
+        careInstructions: form.careInstructions || null,
+
+        price: { current, original, currency: "INR" }, // discountPercent backend nikalta hai
+        costPrice: num(form.costPrice),
+        offerText: form.offerText || null,
+        tax: { hsn: form["tax.hsn"] || "7117", ...(gst !== undefined && gst !== null ? { gstPercent: gst } : {}) },
+
+        thumbnail: form.thumbnail,
+        images: form.images || [],
+
+        inventory: {
+          quantity: Number(form["inventory.quantity"] || 0), // inStock backend nikalta hai
+          lowStockThreshold: Number(form["inventory.lowStockThreshold"] || 0),
+        },
+
+        variants: { sizes: form["variants.sizes"] || [], colors: form["variants.colors"] || [] },
+
+        returnPolicy: {
+          returnable: !!form["returnPolicy.returnable"],
+          returnWindowDays: Number(form["returnPolicy.returnWindowDays"] || 0),
+        },
+
+        isBestSeller: form.isBestSeller,
+        isNewArrival: form.isNewArrival,
+        isFeatured: form.isFeatured,
+        isWedding: form.isWedding,
+        isActive: form.isActive,
+        badge: form.badge || null,
+
+        pieces: Number(form.pieces || 1),
+        piecesList: form.piecesList,
       };
-      body.price.current = Number(body.price.current || 0);
-      body.price.original = Number(body.price.original || 0);
-      body.price.discountPercent = Number(body.price.discountPercent || 0);
-
-      body.makingCharges = Number(body.makingCharges || 0);
-
-      body.inventory.quantity = Number(body.inventory.quantity || 0);
-
-      body.metal.weight = Number(body.metal.weight || 0);
-
-      body.stones.weight = Number(body.stones.weight || 0);
-
-      body.pieces = Number(body.pieces || 1);
-      body.badge =  body.badge || null;
 
       if (editing) {
         await api.products.update(editing._id, body);
@@ -514,6 +640,10 @@ export default function ProductsPage() {
               ☰
             </button>
           </div>
+          <button className="btn btn-outline btn-md" onClick={() => setBulkOpen(true)}>
+            <Upload size={14} /> Bulk Upload
+          </button>
+
           <button className="btn btn-primary btn-md" onClick={openAdd}>
             <Plus size={14} /> Add Product
           </button>
@@ -530,13 +660,35 @@ export default function ProductsPage() {
           <div className="prod-grid">
             {products.map((p) => (
               <div key={p._id} className="prod-card">
-                <img src={p.thumbnail || "https://picsum.photos/400/400?random=99"} alt={p.name} className="prod-card-img" />
+                {/* <img src={p.thumbnail || "https://picsum.photos/400/400?random=99"} alt={p.name} className="prod-card-img" /> */}
+                {p.thumbnail ? (
+                  <img src={p.thumbnail} alt={p.name} className="prod-card-img" />
+                ) : (
+                  <div className="prod-card-img">
+                    <Camera size={40} color="#B8862A" />
+                  </div>
+                )}
                 <div className="prod-card-body">
                   <p className="prod-card-tag">
-                    {p.metal?.purity} {p.category}
+                    {p.plating && p.plating !== "None" ? `${p.plating} · ` : ""}
+                    {p.category}
                   </p>
                   <p className="prod-card-name">{p.name}</p>
-                  <p className="prod-card-price">{fmt(p.price?.current)}</p>
+                  <p className="prod-card-price">
+                    {fmt(p.price?.current)}
+                    {p.price?.discountPercent > 0 && (
+                      <>
+                        <span className="prod-card-mrp">{fmt(p.price?.original)}</span>
+                        <span className="prod-card-off">{p.price.discountPercent}% off</span>
+                      </>
+                    )}
+                  </p>
+                                    {p.costPrice != null && (
+                    <p style={{ fontSize: 11, color: "var(--text3)", margin: "-4px 0 8px" }}>
+                      Cost {fmt(p.costPrice)}
+                      {p.price?.current > 0 && <> · Profit {fmt(p.price.current - p.costPrice)}</>}
+                    </p>
+                  )}
                   <div style={{ display: "flex", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
                     {p.isBestSeller && <Badge variant="amber">Bestseller</Badge>}
                     {p.isNewArrival && <Badge variant="green">New</Badge>}
@@ -571,6 +723,7 @@ export default function ProductsPage() {
                   <th>SKU</th>
                   <th>Category</th>
                   <th>Price</th>
+                  <th>Cost</th>
                   <th>Stock</th>
                   <th>Flags</th>
                   <th>Actions</th>
@@ -584,9 +737,7 @@ export default function ProductsPage() {
                         <img src={p.thumbnail} alt="" className="tbl-img" />
                         <div>
                           <p className="tbl-name">{p.name}</p>
-                          <p className="tbl-sub">
-                            {p.metal?.purity} {p.metal?.type}
-                          </p>
+                          <p className="tbl-sub">{[p.material, p.plating].filter(Boolean).join(" · ")}</p>
                         </div>
                       </div>
                     </td>
@@ -595,6 +746,7 @@ export default function ProductsPage() {
                       <Badge variant="gray">{p.category}</Badge>
                     </td>
                     <td style={{ fontWeight: 500 }}>{fmt(p.price?.current)}</td>
+                                        <td style={{ color: "var(--text3)" }}>{fmt(p.costPrice)}</td>
                     <td>
                       <span style={{ fontSize: 12, color: p.inventory?.inStock ? "var(--green)" : "var(--red)" }}>
                         <span className={`stock-dot ${p.inventory?.inStock ? "stock-in" : "stock-out"}`} />
@@ -658,11 +810,11 @@ export default function ProductsPage() {
           <div className="form-grid">
             <div className="form-field">
               <label className="form-label">Product Name *</label>
-              <input className="form-input" value={form.name} onChange={setF("name")} placeholder="Timeless Gold Ring" />
+              <input className="form-input" value={form.name} onChange={setF("name")} placeholder="Kundan Bridal Necklace Set" />
             </div>
             <div className="form-field">
-              <label className="form-label">SKU</label>
-              <input className="form-input" value={form.sku} onChange={setF("sku")} placeholder="MAN-RNG-001" />
+              <label className="form-label">SKU *</label>
+              <input className="form-input" value={form.sku} onChange={setF("sku")} placeholder="MAN-NKS-001" />
             </div>
           </div>
           <div className="form-grid">
@@ -672,7 +824,7 @@ export default function ProductsPage() {
             </div>
             <div className="form-field">
               <label className="form-label">Sub-Category</label>
-              <input className="form-input" value={form.subCategory} onChange={setF("subCategory")} placeholder="e.g. Solitaire, Jhumka…" />
+              <input className="form-input" value={form.subCategory} onChange={setF("subCategory")} placeholder="e.g. Choker Set, Long Haar…" />
             </div>
           </div>
           <div className="form-field">
@@ -681,7 +833,7 @@ export default function ProductsPage() {
           </div>
           <div className="form-field" style={{ marginTop: 4 }}>
             <label className="form-label">Offer Text</label>
-            <input className="form-input" value={form.offerText} onChange={setF("offerText")} placeholder="e.g. Free gift on purchase above ₹50,000" />
+            <input className="form-input" value={form.offerText} onChange={setF("offerText")} placeholder="e.g. Free earrings on orders above ₹999" />
           </div>
         </FormSection>
 
@@ -695,8 +847,8 @@ export default function ProductsPage() {
           />
         </FormSection>
 
-        {/* ── 3. Category & Metal ── */}
-        <FormSection title="Category & Metal">
+        {/* ── 3. Category & Material ── */}
+        <FormSection title="Category & Material">
           <div className="form-grid three">
             <div className="form-field">
               <label className="form-label">Category *</label>
@@ -707,220 +859,188 @@ export default function ProductsPage() {
               </select>
             </div>
             <div className="form-field">
-              <label className="form-label">Metal Type</label>
-              <select className="form-select" value={form["metal.type"]} onChange={setF("metal.type")}>
-                {METAL_TYPES.map((m) => (
+              <label className="form-label">Base Material</label>
+              <select className="form-select" value={form.material} onChange={setF("material")}>
+                {MATERIALS.map((m) => (
                   <option key={m}>{m}</option>
                 ))}
               </select>
             </div>
             <div className="form-field">
-              <label className="form-label">Material Type</label>
-
-              <select className="form-select" value={form.materialType} onChange={setF("materialType")}>
-                {MATERIAL_TYPES.map((m) => (
+              <label className="form-label">Plating / Finish</label>
+              <select className="form-select" value={form.plating} onChange={setF("plating")}>
+                {PLATINGS.map((m) => (
                   <option key={m}>{m}</option>
                 ))}
               </select>
             </div>
-            <div className="form-field">
-              <label className="form-label">Purity</label>
-              <select className="form-select" value={form["metal.purity"]} onChange={setF("metal.purity")}>
-                {PURITIES.map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-              </select>
-            </div>
-               <div className="form-field">
-            <label className="form-label">Finish</label>
-
-            <select className="form-select" value={form["metal.finish"]} onChange={setF("metal.finish")}>
-              <option value="">Select Finish</option>
-              <option value="Polished">Polished</option>
-              <option value="Matte">Matte</option>
-              <option value="Oxidised">Oxidised</option>
-              <option value="Antique">Antique</option>
-              <option value="Rhodium Plated">Rhodium Plated</option>
-              <option value="Gold Plated">Gold Plated</option>
-              <option value="Hammered">Hammered</option>
-              <option value="Other">Other</option>
-            </select>
           </div>
-          </div>
-       
           <div className="form-grid">
             <div className="form-field">
-              <label className="form-label">Metal Weight (g)</label>
-              <input className="form-input" type="number" value={form["metal.weight"]} onChange={setF("metal.weight")} placeholder="5.2" />
-            </div>
-            <div className="form-field">
-              <label className="form-label">Certification</label>
-              <select className="form-select" value={form.certification} onChange={setF("certification")}>
-                {CERTIFICATIONS.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </FormSection>
-
-        {/* ── 4. Stones ── */}
-        <FormSection title="Stone Details" defaultOpen={false}>
-          <div className="form-grid">
-            <div className="form-field">
-              <label className="form-label">Stone Type</label>
-              <select className="form-select" value={form["stones.type"]} onChange={setF("stones.type")}>
+              <label className="form-label">Stone / Bead Type</label>
+              <select className="form-select" value={form.stoneType} onChange={setF("stoneType")}>
                 {STONE_TYPES.map((s) => (
                   <option key={s}>{s}</option>
                 ))}
               </select>
             </div>
             <div className="form-field">
-              <label className="form-label">Stone Shape</label>
-              <select className="form-select" value={form["stones.shape"]} onChange={setF("stones.shape")}>
-                <option value="">— Select —</option>
-                {STONE_SHAPES.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
+              <label className="form-label">Shipping Weight (g)</label>
+              <input className="form-input" type="number" value={form.shippingWeight} onChange={setF("shippingWeight")} placeholder="120" />
             </div>
           </div>
-          <div className="form-grid three">
-            <div className="form-field">
-              <label className="form-label">Stone Weight (ct)</label>
-              <input className="form-input" type="number" step="0.01" value={form["stones.weight"]} onChange={setF("stones.weight")} placeholder="0.50" />
-            </div>
-            <div className="form-field">
-              <label className="form-label">Clarity</label>
-              <input className="form-input" value={form["stones.clarity"]} onChange={setF("stones.clarity")} placeholder="VS1, SI2…" />
-            </div>
-            <div className="form-field">
-              <label className="form-label">Stone Certification</label>
-              <input className="form-input" value={form["stones.certification"]} onChange={setF("stones.certification")} placeholder="GIA, IGI…" />
-            </div>
+          <div className="form-field">
+            <label className="form-label">Style</label>
+            <ChipGroup options={STYLES} selected={form.style} onToggle={toggleIn("style")} />
           </div>
         </FormSection>
 
-        {/* ── 5. Pricing ── */}
-        <FormSection title="Pricing">
+        {/* ── 4. Pricing & Stock ── */}
+        <FormSection title="Pricing, Tax & Stock">
           <div className="form-grid three">
             <div className="form-field">
-              <label className="form-label">Current Price (₹) *</label>
-              <input className="form-input" type="number" value={form["price.current"]} onChange={setF("price.current")} placeholder="52697" />
+              <label className="form-label">Selling Price (₹) *</label>
+              <input className="form-input" type="number" value={form["price.current"]} onChange={setF("price.current")} placeholder="599" />
             </div>
             <div className="form-field">
-              <label className="form-label">Original Price (₹)</label>
-              <input className="form-input" type="number" value={form["price.original"]} onChange={setF("price.original")} placeholder="58000" />
+              <label className="form-label">MRP (₹)</label>
+              <input className="form-input" type="number" value={form["price.original"]} onChange={setF("price.original")} placeholder="1299" />
             </div>
             <div className="form-field">
-              <label className="form-label">Discount %</label>
-              <input className="form-input" type="number" min="0" max="100" value={form["price.discountPercent"]} onChange={setF("price.discountPercent")} placeholder="0" />
+              <label className="form-label">Discount % (auto)</label>
+              <input className="form-input" value={discountPreview} readOnly style={{ background: "var(--bg)" }} />
             </div>
           </div>
-          <div className="form-grid">
+                    <div className="form-grid three">
             <div className="form-field">
-              <label className="form-label">Making Charges (₹)</label>
-              <input className="form-input" type="number" value={form.makingCharges} onChange={setF("makingCharges")} placeholder="2500" />
+              <label className="form-label">Cost Price (₹) </label>
+              <input className="form-input" type="number" min="0" value={form.costPrice} onChange={setF("costPrice")} placeholder="65" />
+            </div>
+            <div className="form-field">
+              <label className="form-label">Profit / piece (auto)</label>
+              <input className="form-input" value={profitPreview.amount} readOnly style={{ background: "var(--bg)" }} />
+            </div>
+            <div className="form-field">
+              <label className="form-label">Margin % (auto)</label>
+              <input className="form-input" value={profitPreview.margin} readOnly style={{ background: "var(--bg)" }} />
+            </div>
+          </div>
+          <div className="form-grid three">
+            <div className="form-field">
+              <label className="form-label">HSN Code</label>
+              <input className="form-input" value={form["tax.hsn"]} onChange={setF("tax.hsn")} />
+            </div>
+            <div className="form-field">
+              <label className="form-label">GST % (khaali = default)</label>
+              <input className="form-input" type="number" step="0.1" value={form["tax.gstPercent"]} onChange={setF("tax.gstPercent")} placeholder="default" />
             </div>
             <div className="form-field">
               <label className="form-label">Stock Quantity</label>
               <input className="form-input" type="number" value={form["inventory.quantity"]} onChange={setF("inventory.quantity")} />
             </div>
           </div>
+          <div className="form-grid">
+            <div className="form-field">
+              <label className="form-label">Low Stock Alert At</label>
+              <input className="form-input" type="number" value={form["inventory.lowStockThreshold"]} onChange={setF("inventory.lowStockThreshold")} />
+            </div>
+          </div>
+          <p style={{ fontSize: 11, color: "var(--text3)", marginTop: 4 }}>Discount % aur In-Stock status stock/price se apne aap set hote hain.</p>
         </FormSection>
 
-        {/* ── 6. Variants ── */}
+        {/* ── 5. Variants ── */}
         <FormSection title="Variants (Sizes & Colors)" defaultOpen={false}>
           <div className="form-grid">
             <div className="form-field">
               <label className="form-label">Sizes</label>
-              <TagInput values={form["variants.sizes"]} onChange={(v) => setForm((p) => ({ ...p, "variants.sizes": v }))} placeholder="Type size & press Enter (e.g. 6, 7, 8)" />
+              <TagInput values={form["variants.sizes"]} onChange={(v) => setForm((p) => ({ ...p, "variants.sizes": v }))} placeholder="e.g. 2.4, 2.6, 2.8 / Free Size" />
             </div>
             <div className="form-field">
               <label className="form-label">Colors</label>
-              <TagInput values={form["variants.colors"]} onChange={(v) => setForm((p) => ({ ...p, "variants.colors": v }))} placeholder="Type color & press Enter (e.g. Rose, White)" />
+              <TagInput values={form["variants.colors"]} onChange={(v) => setForm((p) => ({ ...p, "variants.colors": v }))} placeholder="e.g. Maroon, Green, Pink" />
             </div>
           </div>
         </FormSection>
 
-        {/* ── 7. Occasions ── */}
+        {/* ── 6. Occasions ── */}
         <FormSection title="Occasion Tags" defaultOpen={false}>
           <p style={{ fontSize: 11, color: "var(--text3)", marginBottom: 6 }}>Select all that apply</p>
-          <div className="occasion-chips">
-            {OCCASIONS.map((occ) => (
-              <button key={occ} type="button" className={`occasion-chip${(form.occasion || []).includes(occ) ? " selected" : ""}`} onClick={() => toggleOccasion(occ)}>
-                {occ}
-              </button>
-            ))}
+          <ChipGroup options={OCCASIONS} selected={form.occasion} onToggle={toggleIn("occasion")} />
+        </FormSection>
+
+        {/* ── 7. Quality & Care ── */}
+        <FormSection title="Quality & Care" defaultOpen={false}>
+          <p style={{ fontSize: 11, color: "var(--text3)", marginBottom: 10 }}>Sirf wahi claim on karo jo sach ho, customers ko ye product page par dikhega.</p>
+          <div style={{ display: "flex", gap: 20, flexWrap: "wrap", marginBottom: 12 }}>
+            <Toggle value={form.antiTarnish} onChange={setB("antiTarnish")} label="Anti-Tarnish" />
+            <Toggle value={form.nickelFree} onChange={setB("nickelFree")} label="Nickel Free" />
+          </div>
+          <div className="form-field">
+            <label className="form-label">Care Instructions</label>
+            <textarea
+              className="form-textarea"
+              rows={3}
+              value={form.careInstructions}
+              onChange={setF("careInstructions")}
+              placeholder="Paani, perfume aur cream se door rakho. Airtight box mein store karo."
+            />
           </div>
         </FormSection>
 
-        {/* ── 8. Flags & Features ── */}
-        <FormSection title="Flags & Features">
-          
-          <p style={{ fontSize: 11, color: "var(--text3)", marginBottom: 10 }}>Product badges</p>
+        {/* ── 8. Return policy ── */}
+        <FormSection title="Return Policy" defaultOpen={false}>
+          <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-end" }}>
+            <Toggle value={form["returnPolicy.returnable"]} onChange={setB("returnPolicy.returnable")} label="Returnable" />
+            <div className="form-field" style={{ maxWidth: 180 }}>
+              <label className="form-label">Return Window (days)</label>
+              <input className="form-input" type="number" min="0" value={form["returnPolicy.returnWindowDays"]} onChange={setF("returnPolicy.returnWindowDays")} />
+            </div>
+          </div>
+        </FormSection>
 
-          <div className="form-field" style={{ marginTop: 16 }}>
-  <label className="form-label">Badge</label>
+        {/* ── 9. Search tags ── */}
+        <FormSection title="Search Tags" defaultOpen={false}>
+          <TagInput values={form.tags} onChange={(v) => setForm((p) => ({ ...p, tags: v }))} placeholder="e.g. bridal, kundan, long haar (Enter dabao)" />
+        </FormSection>
 
-  <select
-    className="form-select"
-    value={form.badge || ""}
-    onChange={(e) =>
-      setForm((p) => ({
-        ...p,
-        badge: e.target.value || null,
-      }))
-    }>
-    <option value="">No Badge</option>
-
-    {BADGES.map((b) => (
-      <option key={b} value={b}>
-        {b}
-      </option>
-    ))}
-  </select>
-</div>
- <p style={{ fontSize: 11, color: "var(--text3)", marginBottom: 10 }}>Flags</p>
+        {/* ── 10. Flags ── */}
+        <FormSection title="Flags & Badge">
+          <div className="form-field">
+            <label className="form-label">Badge</label>
+            <select className="form-select" value={form.badge || ""} onChange={(e) => setForm((p) => ({ ...p, badge: e.target.value || null }))}>
+              <option value="">No Badge</option>
+              {BADGES.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
+            </select>
+          </div>
+          <p style={{ fontSize: 11, color: "var(--text3)", margin: "14px 0 10px" }}>Flags</p>
           <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
             <Toggle value={form.isBestSeller} onChange={setB("isBestSeller")} label="Bestseller" />
             <Toggle value={form.isNewArrival} onChange={setB("isNewArrival")} label="New Arrival" />
             <Toggle value={form.isFeatured} onChange={setB("isFeatured")} label="Featured" />
             <Toggle value={form.isWedding} onChange={setB("isWedding")} label="Bridal/Wedding" />
             <Toggle value={form.isActive} onChange={setB("isActive")} label="Active Product" />
-      
-          </div>
-          <p style={{ fontSize: 11, color: "var(--text3)", margin: "14px 0 10px" }}>Product features</p>
-          <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
-            <Toggle value={form["features.tryAtHome"]} onChange={setB("features.tryAtHome")} label="Try At Home" />
-            <Toggle value={form["features.similarAvailable"]} onChange={setB("features.similarAvailable")} label="Similar Available" />
-            <Toggle value={form["features.engravingAvailable"]} onChange={setB("features.engravingAvailable")} label="Engraving Available" />
-            <Toggle value={form["features.customisable"]} onChange={setB("features.customisable")} label="Customisable" />
-         
-            <Toggle value={form["inventory.inStock"]} onChange={setB("inventory.inStock")} label="In Stock" />
           </div>
         </FormSection>
 
+        {/* ── 11. Set pieces ── */}
         <FormSection title="Set Pieces" defaultOpen={false}>
           <div className="form-grid">
             <div className="form-field">
               <label className="form-label">Pieces Count</label>
-
               <input type="number" min="1" className="form-input" value={form.pieces} onChange={setF("pieces")} />
             </div>
-
             <div className="form-field">
               <label className="form-label">Pieces List</label>
-
-              <input className="form-input" value={form.piecesList} onChange={setF("piecesList")} placeholder="Necklace, Earrings, Ring" />
+              <input className="form-input" value={form.piecesList} onChange={setF("piecesList")} placeholder="1 Necklace, 2 Earrings, 1 Maang Tikka" />
             </div>
           </div>
         </FormSection>
-
-        <FormSection title="Care Instructions" defaultOpen={false}>
-          <textarea className="form-textarea" rows={4} value={form.careInstructions} onChange={setF("careInstructions")} placeholder="Store in dry place..." />
-        </FormSection>
       </Modal>
+      <BulkImport open={bulkOpen} onClose={() => setBulkOpen(false)} onDone={load} />
     </>
   );
 }

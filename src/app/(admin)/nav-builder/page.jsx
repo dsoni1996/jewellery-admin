@@ -96,7 +96,11 @@ const S = `
 .nb-empty { text-align:center; padding:28px 16px; color:var(--text3); font-size:13px; }
 `;
 
-const uid = () => Math.random().toString(36).slice(2, 9);
+// const uid = () => Math.random().toString(36).slice(2, 9);
+// 24-char hex, MongoDB ObjectId format
+const uid = () =>
+  Math.floor(Date.now() / 1000).toString(16).padStart(8, "0") +
+  Array.from({ length: 16 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
 
 /* ─────────────────────────────────────────────
    MegaPanel — cols + images for ONE nav item

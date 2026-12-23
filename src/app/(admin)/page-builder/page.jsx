@@ -19,10 +19,14 @@ const SECTION_TYPES = {
   banner_split:   { label: "Split Banner",        icon: "▩", color: "#3A2818", desc: "Two-column banner" },
   newsletter:     { label: "Newsletter",          icon: "✉", color: "#2e7d32", desc: "Email subscription" },
   testimonials:   { label: "Testimonials",        icon: "❝", color: "#854F0B", desc: "Customer reviews" },
+  editorial: { label: "Editorial Banner",    icon: "❖", color: "#B8862A", desc: "Image + story with CTA" },
+  promise:   { label: "Promise / Benefits",  icon: "✔", color: "#2e7d32", desc: "3 benefit cards" },
 };
 
-const CATEGORIES = ["Ring","Necklace","Earring","Bangle","Bracelet","Mangalsutra","Pendant","Other"];
-const PURITIES   = ["22KT","18KT","14KT","24KT"];
+const CATEGORIES = ["Necklace Set","Necklace","Choker","Earring","Jhumka","Chandbali","Stud","Bangle","Bangle Set","Bracelet","Kada","Ring","Maang Tikka","Matha Patti","Nose Pin","Anklet","Toe Ring","Waist Belt","Hair Accessory","Mangalsutra","Pendant","Chain","Bridal Set","Combo","Other"];
+const PLATINGS   = ["Gold Plated","Rose Gold Plated","Silver Plated","Rhodium Plated","Oxidised","Antique Finish","Matte Gold","Black Metal"];
+const MATERIALS  = ["Brass","Copper","Alloy","German Silver","Stainless Steel","Thread / Fabric","Beads / Pearls","Resin / Acrylic","Other"];
+const ICON_OPTIONS = ["sparkles","gift","truck","returns","lock","badge","heart"];
 
 const S = `
 /* ── Root ── */
@@ -382,10 +386,10 @@ function SectionSettings({ section, onChange }) {
               </select>
             </div>
             <div className="pb-field">
-              <label className="pb-label">Purity</label>
-              <select className="pb-select" value={pf.purity || ""} onChange={(e) => setPf("purity", e.target.value)}>
+              <label className="pb-label">Plating</label>
+              <select className="pb-select" value={pf.plating || ""} onChange={(e) => setPf("plating", e.target.value)}>
                 <option value="">Any</option>
-                {PURITIES.map((p) => (
+                {PLATINGS.map((p) => (
                   <option key={p} value={p}>
                     {p}
                   </option>
@@ -395,6 +399,23 @@ function SectionSettings({ section, onChange }) {
             <div className="pb-field">
               <label className="pb-label">Limit</label>
               <input className="pb-input" type="number" value={pf.limit || 6} min={2} max={12} onChange={(e) => setPf("limit", Number(e.target.value))} />
+            </div>
+          </div>
+          <div className="pb-settings-grid">
+            <div className="pb-field">
+              <label className="pb-label">Material</label>
+              <select className="pb-select" value={pf.material || ""} onChange={(e) => setPf("material", e.target.value)}>
+                <option value="">Any</option>
+                {MATERIALS.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="pb-field">
+              <label className="pb-label">Max Price (₹)</label>
+              <input className="pb-input" type="number" value={pf.maxPrice || ""} placeholder="e.g. 999" onChange={(e) => setPf("maxPrice", e.target.value ? Number(e.target.value) : "")} />
             </div>
           </div>
           <div style={{ display: "flex", gap: 16, marginTop: 8, flexWrap: "wrap" }}>
@@ -495,7 +516,7 @@ function SectionSettings({ section, onChange }) {
         nc[i] = { ...nc[i], [key]: val };
         set("categories", nc);
       };
-      const addCat = () => set("categories", [...cats, { id: `cat_${Date.now()}`, label: "", href: "/listing", img: "", visible: true }]);
+      const addCat = () => set("categories", [...cats, { id: `cat_${Date.now()}`, title: "", href: "/listing", img: "", visible: true }]);
       const removeCat = (i) =>
         set(
           "categories",
@@ -541,7 +562,7 @@ function SectionSettings({ section, onChange }) {
               <div className="pb-settings-grid">
                 <div className="pb-field">
                   <label className="pb-label">Category Name *</label>
-                  <input className="pb-input" value={cat.label || ""} onChange={(e) => updateCat(i, "label", e.target.value)} placeholder="Rings" />
+                  <input className="pb-input" value={cat.title || ""} onChange={(e) => updateCat(i, "title", e.target.value)} placeholder="Rings" />
                 </div>
                 <div className="pb-field">
                   <label className="pb-label">Link (URL)</label>
@@ -550,15 +571,10 @@ function SectionSettings({ section, onChange }) {
               </div>
 
               {/* Image uploader — same as banner */}
-             <div className="pb-field" style={{ marginTop: 6 }}>
-  <label className="pb-label">Image</label>
-  <ImageUploader
-    value={cat.img || ""}
-    onChange={(url) => updateCat(i, "img", url)}
-    aspect="1/1"
-    placeholder="No category image"
-  />
-</div>
+              <div className="pb-field" style={{ marginTop: 6 }}>
+                <label className="pb-label">Image</label>
+                <ImageUploader value={cat.img || ""} onChange={(url) => updateCat(i, "img", url)} aspect="1/1" placeholder="No category image" />
+              </div>
             </div>
           ))}
 
@@ -651,6 +667,146 @@ function SectionSettings({ section, onChange }) {
         </div>
       );
 
+    case "editorial":
+      return (
+        <div>
+          <p className="pb-section-settings-title">Image</p>
+          <ImageUploader value={s.image || ""} onChange={(val) => set("image", val)} aspect="4/5" placeholder="No image" />
+
+          <div className="pb-settings-grid" style={{ marginTop: 12 }}>
+            <div className="pb-field">
+              <label className="pb-label">Image Position</label>
+              <select className="pb-select" value={s.imagePosition || "left"} onChange={(e) => set("imagePosition", e.target.value)}>
+                <option value="left">Left</option>
+                <option value="right">Right</option>
+              </select>
+            </div>
+            <div className="pb-field">
+              <label className="pb-label">Image Alt Text</label>
+              <input className="pb-input" value={s.imageAlt || ""} onChange={(e) => set("imageAlt", e.target.value)} />
+            </div>
+          </div>
+
+          <p className="pb-section-settings-title" style={{ marginTop: 14 }}>
+            Text
+          </p>
+          <div className="pb-settings-grid full">
+            <div className="pb-field">
+              <label className="pb-label">Eyebrow</label>
+              <input className="pb-input" value={s.eyebrow || ""} onChange={(e) => set("eyebrow", e.target.value)} />
+            </div>
+          </div>
+          <div className="pb-settings-grid">
+            <div className="pb-field">
+              <label className="pb-label">Title</label>
+              <input className="pb-input" value={s.title || ""} onChange={(e) => set("title", e.target.value)} />
+            </div>
+            <div className="pb-field">
+              <label className="pb-label">Italic Highlight</label>
+              <input className="pb-input" value={s.highlight || ""} onChange={(e) => set("highlight", e.target.value)} />
+            </div>
+          </div>
+          <div className="pb-settings-grid full">
+            <div className="pb-field">
+              <label className="pb-label">Paragraph</label>
+              <textarea className="pb-input" rows={4} value={s.text || ""} onChange={(e) => set("text", e.target.value)} />
+            </div>
+          </div>
+          <div className="pb-settings-grid">
+            <div className="pb-field">
+              <label className="pb-label">Button Label</label>
+              <input className="pb-input" value={s.buttonLabel || ""} onChange={(e) => set("buttonLabel", e.target.value)} />
+            </div>
+            <div className="pb-field">
+              <label className="pb-label">Button Link</label>
+              <input className="pb-input" value={s.buttonHref || ""} onChange={(e) => set("buttonHref", e.target.value)} placeholder="/listing" />
+            </div>
+          </div>
+          <div className="pb-settings-grid full">
+            <div className="pb-field">
+              <label className="pb-label">Small Caption</label>
+              <input className="pb-input" value={s.caption || ""} onChange={(e) => set("caption", e.target.value)} />
+            </div>
+          </div>
+        </div>
+      );
+
+    case "promise": {
+      const items = s.items || [];
+      const updateItem = (i, key, val) => {
+        const ni = [...items];
+        ni[i] = { ...ni[i], [key]: val };
+        set("items", ni);
+      };
+      return (
+        <div>
+          <p className="pb-section-settings-title">Heading</p>
+          <div className="pb-settings-grid full">
+            <div className="pb-field">
+              <label className="pb-label">Eyebrow</label>
+              <input className="pb-input" value={s.eyebrow || ""} onChange={(e) => set("eyebrow", e.target.value)} />
+            </div>
+          </div>
+          <div className="pb-settings-grid">
+            <div className="pb-field">
+              <label className="pb-label">Title</label>
+              <input className="pb-input" value={s.title || ""} onChange={(e) => set("title", e.target.value)} />
+            </div>
+            <div className="pb-field">
+              <label className="pb-label">Italic Highlight</label>
+              <input className="pb-input" value={s.highlight || ""} onChange={(e) => set("highlight", e.target.value)} />
+            </div>
+          </div>
+
+          <p className="pb-section-settings-title" style={{ marginTop: 14 }}>
+            Cards ({items.length})
+          </p>
+          {items.map((it, i) => (
+            <div key={i} className="pb-slide-row" style={{ marginBottom: 8 }}>
+              <div className="pb-slide-row-head">
+                Card {i + 1}
+                <button
+                  className="pb-icon-btn danger"
+                  type="button"
+                  onClick={() =>
+                    set(
+                      "items",
+                      items.filter((_, j) => j !== i)
+                    )
+                  }>
+                  <X size={13} />
+                </button>
+              </div>
+              <div className="pb-settings-grid">
+                <div className="pb-field">
+                  <label className="pb-label">Icon</label>
+                  <select className="pb-select" value={it.icon || "sparkles"} onChange={(e) => updateItem(i, "icon", e.target.value)}>
+                    {ICON_OPTIONS.map((ic) => (
+                      <option key={ic} value={ic}>
+                        {ic}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="pb-field">
+                  <label className="pb-label">Title</label>
+                  <input className="pb-input" value={it.title || ""} onChange={(e) => updateItem(i, "title", e.target.value)} />
+                </div>
+              </div>
+              <div className="pb-settings-grid full">
+                <div className="pb-field">
+                  <label className="pb-label">Text</label>
+                  <input className="pb-input" value={it.text || ""} onChange={(e) => updateItem(i, "text", e.target.value)} />
+                </div>
+              </div>
+            </div>
+          ))}
+          <button className="pb-add-slide-btn" type="button" onClick={() => set("items", [...items, { icon: "sparkles", title: "", text: "" }])}>
+            <Plus size={13} /> Add Card
+          </button>
+        </div>
+      );
+    }
     default:
       return <p style={{ fontSize: 12, color: "var(--text3)", fontStyle: "italic" }}>No editable settings for this section type.</p>;
   }
